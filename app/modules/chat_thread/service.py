@@ -2,6 +2,7 @@ from aiostream import await_
 from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Literal
 from uuid import UUID
 from .repository import ChatThreadRepository
 from .models import ChatThread
@@ -71,10 +72,13 @@ class ChatThreadService:
             raise ChatThreadNotFoundError()
 
         config = {"configurable": {"thread_id": str(thread_id)}}
-        state_snapshot = await self.agent.aget_state(config)
+        snapshot = await self.agent.aget_state(config)
+        additional_infos = snapshot.values.get("additional_info", {})
+
         # 封装历史消息
         messages = []
-        for message in state_snapshot.values.get("messages", []):
+        for message in snapshot.values.get("messages", []):
+            role: Literal['user', 'assistant']
             if isinstance(message, HumanMessage):
                 role = 'user'
             elif isinstance(message, AIMessage):
@@ -82,11 +86,27 @@ class ChatThreadService:
             else:
                 continue
 
-            if message.content:
+            # 用纯文本内容判断，跳过只含 tool_calls 的 AIMessage（空文本）
+            text = message.text
+            if text:
                 messages.append(
-                    ChatMessageResponse(role=role, content=message.text)
+                    ChatMessageResponse(
+                        role=role,
+                        content=text,
+                        additional_info=additional_infos.get(message.id),)
                 )
+        # 5.处理interrupt
+        interrupts = None
+        if hasattr(snapshot, 'interrupts') and snapshot.interrupts:
+            interrupts = snapshot.interrupts
+        elif hasattr(snapshot, 'tasks') and snapshot.tasks:
+            for task in snapshot.tasks:
+                if hasattr(task, 'interrupts') and task.interrupts:
+                    interrupts = task.interrupts
+                    break
+
         return ChatHistoryResponse(
             thread_id=chat_thread.id,
             messages=messages,
+            interrupt=interrupts[0].value if interrupts else None
         )

@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -38,6 +39,16 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """ 为每个 FastAPI 请求创建独立的 AsyncSession，适用于依赖注入。"""
     async with AsyncSessionFactory() as session:
         yield session
+
+
+@asynccontextmanager
+async def session_scope() -> AsyncGenerator[AsyncSession, None]:
+    """事务性 session 上下文：正常退出自动 commit，异常自动 rollback。
+    适用于工具、脚本等不在 FastAPI 依赖注入体系内的场景。
+    """
+    async with AsyncSessionFactory() as session:
+        async with session.begin():
+            yield session
 
 # 5. 释放数据库连接池
 async def close_database() -> None:

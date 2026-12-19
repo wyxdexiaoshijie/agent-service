@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from requests import Request
 from starlette.responses import JSONResponse
 
+from app.agents.orchestrator import init_insurance_orchestrator
 from app.core.config import settings
 from app.core.logging import configure_logging,get_logger
 from app.core.exceptions import ApplicationError
@@ -28,17 +29,19 @@ logger = get_logger(__name__)
 async def lifespan(FatsAPI):
     logger.info("项目启动中，正在初始化")
     from app.infra.database import check_database,close_database
-    from app.agents.insurance_advisor import init_insurance_agent
+    from app.rag import close_rag
     try:
         # 导入数据库管理函数
         await check_database()
         # 2.初始化Checkpointer
         checkpointer = await init_checkpointer()
         # 3.初始化保险顾问Agent
-        app.state.agent = init_insurance_agent(checkpointer)
+        app.state.agent = init_insurance_orchestrator(checkpointer)
         yield
     finally:
         logger.info("应用关闭中...")
+        # 4.关闭RAG资源
+        close_rag()
         # 3.关闭Checkpointer连接池
         await close_checkpointer()
         # 关闭数据库连接
