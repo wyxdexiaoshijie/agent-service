@@ -2,7 +2,7 @@
 .gitignore
 .idea
 .venv
-__pycache__
+**/__pycache__
 *.py[cod]
 *.egg-info
 .pytest_cache
@@ -13,13 +13,19 @@ __pycache__
 # 环境变量与密钥
 .env
 .env.*
+deploy-env.json
+**/deploy-env.json
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
 *.pem
 *.key
 
 # 非运行时内容
-frontend
-node_modules
+**/node_modules
+frontend/dist
+**/*.tsbuildinfo
 notebooks
 data
 script

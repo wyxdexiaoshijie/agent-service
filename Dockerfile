@@ -1,3 +1,14 @@
+# ========== 阶段一：构建前端静态资源 ==========
+FROM node:20-alpine AS frontend-build
+
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+RUN npm run build
+
+# ========== 阶段二：后端 + nginx 单镜像 ==========
 FROM python:3.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -6,12 +17,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
     UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple/ \
-    PATH="/app/.venv/bin:$PATH"
+    PATH="/app/.venv/bin:$PATH" \
+    GATEWAY_PORT=8000 \
+    BACKEND_HOST=127.0.0.1 \
+    BACKEND_PORT=8001
+
+# 安装 nginx（提供前端页面 + 反向代理 /api）与 envsubst
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx gettext-base \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /etc/nginx/sites-enabled/default
 
 WORKDIR /app
 
-# 安装 uv（与 pyproject.toml / uv.lock 保持一致的依赖解析方式）
-RUN pip install --no-cache-dir uv
+# 安装 uv（与 pyproject.toml / uv.lock 保持一致的依赖解析方式）和 supervisord（进程管理）
+RUN pip install --no-cache-dir uv supervisor
 
 # 先只拷贝依赖清单，利用 Docker 层缓存
 COPY pyproject.toml uv.lock ./
@@ -25,10 +45,19 @@ COPY app ./app
 # 数据库初始化脚本，容器启动时由 app.infra.db_init 执行（幂等）
 COPY deploy/postgres/init ./deploy/postgres/init
 
-EXPOSE 8001
+# nginx / supervisor / 启动脚本配置
+COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=5 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"
+# 前端构建产物
+COPY --from=frontend-build /web/dist /usr/share/nginx/html
 
-# 启动流程：先执行数据库初始化脚本，成功后再启动 FastAPI
-CMD ["sh", "-c", "python -m app.infra.db_init && exec uvicorn app.main:app --host 0.0.0.0 --port ${APP_PORT:-8001}"]
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('GATEWAY_PORT', '8000') + '/health', timeout=3)"
+
+# 启动流程：渲染 nginx 配置 -> 执行数据库初始化脚本 -> supervisord 同时启动后端与 nginx
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

@@ -104,17 +104,20 @@ services:
     networks:
       - insurance-net
 
-  backend:
+  app:
     build:
       context: ..
       dockerfile: Dockerfile
-    container_name: hm-backend
+    container_name: hm-app
     env_file:
       - path: ../.env
         required: false
     environment:
       APP_HOST: 0.0.0.0
       APP_PORT: 8001
+      GATEWAY_PORT: ${GATEWAY_PORT:-8000}
+      BACKEND_HOST: 127.0.0.1
+      BACKEND_PORT: 8001
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB:-insurance}
@@ -123,41 +126,18 @@ services:
       MILVUS_HOST: milvus
       MILVUS_PORT: 19530
     ports:
-      - "${BACKEND_PORT:-8001}:8001"
+      - "${GATEWAY_PORT:-8000}:${GATEWAY_PORT:-8000}"
     depends_on:
       postgres:
         condition: service_healthy
       milvus:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      test: ["CMD-SHELL", "python -c \"import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ['GATEWAY_PORT'], timeout=3)\""]
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20s
-    restart: unless-stopped
-    networks:
-      - insurance-net
-
-  frontend:
-    build:
-      context: ../frontend
-      dockerfile: Dockerfile
-    container_name: hm-frontend
-    environment:
-      BACKEND_HOST: backend
-      BACKEND_PORT: 8001
-    ports:
-      - "${FRONTEND_PORT:-5173}:80"
-    depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
+      start_period: 30s
     restart: unless-stopped
     networks:
       - insurance-net
