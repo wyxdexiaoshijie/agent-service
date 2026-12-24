@@ -15,39 +15,39 @@ export function ProductCard({ product, onView }: ProductCardProps) {
 
   return (
     <article className="product-card">
-      <div className="product-card__main">
-        <div className="product-card__media">
-          {!imageFailed && product.image_url ? (
-            <img
-              src={product.image_url}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => setImageFailed(true)}
-            />
-          ) : (
-            <span>{CATEGORY_LABELS[product.category]}</span>
-          )}
-          <strong>{CATEGORY_LABELS[product.category]}</strong>
-        </div>
+      <div className="product-card__media">
+        {!imageFailed && product.image_url ? (
+          <img
+            src={product.image_url}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <span>{CATEGORY_LABELS[product.category]}</span>
+        )}
+        <strong>{CATEGORY_LABELS[product.category]}</strong>
+      </div>
+      <div className="product-card__body">
         <div className="product-card__summary">
-          <h3 title={product.name}>{product.name}</h3>
           <p className="product-card__insurer">{product.insurer}</p>
+          <h3 title={product.name}>{product.name}</h3>
           <p className="product-card__description">{product.description}</p>
         </div>
+        <div className="product-card__audience">
+          <TeamOutlined />
+          <span>适合人群：{product.target_group}</span>
+        </div>
+        <ul className="product-card__highlights">
+          {product.highlights.slice(0, 3).map((highlight) => (
+            <li key={highlight}>
+              <CheckCircleOutlined />
+              <span>{highlight}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <div className="product-card__audience">
-        <TeamOutlined />
-        <span>适合人群：{product.target_group}</span>
-      </div>
-      <ul className="product-card__highlights">
-        {product.highlights.slice(0, 3).map((highlight) => (
-          <li key={highlight}>
-            <CheckCircleOutlined />
-            <span>{highlight}</span>
-          </li>
-        ))}
-      </ul>
       <div className="product-card__footer">
         <div>
           <span>年缴保费参考</span>

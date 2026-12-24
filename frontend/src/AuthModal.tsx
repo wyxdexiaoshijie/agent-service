@@ -26,6 +26,7 @@ export function AuthModal({
 
   return (
     <Modal
+      className="auth-modal"
       open={open}
       title={null}
       footer={null}
@@ -34,13 +35,14 @@ export function AuthModal({
       destroyOnHidden
       centered
     >
+      <div className="auth-modal__seal" aria-hidden="true">生</div>
       <div className="auth-modal__header">
         <h2>欢迎来到生命保险</h2>
         <p>登录后可使用智能顾问服务</p>
       </div>
       <Form<AuthFormValues>
         layout="vertical"
-        initialValues={{ username: 'heima', password: '123456' }}
+        initialValues={{ username: 'lucky', password: '123456' }}
         onFinish={submit}
         requiredMark={false}
       >

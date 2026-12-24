@@ -332,7 +332,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     <div className="advisor-page">
       <header className="advisor-header">
         <div className="brand">
-          <span className="brand__mark"><SafetyCertificateOutlined /></span>
+          <span className="brand__mark" aria-hidden="true">生</span>
           <span><strong>生命保险</strong><small>智能顾问</small></span>
         </div>
         <div>

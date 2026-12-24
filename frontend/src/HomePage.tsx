@@ -1,7 +1,8 @@
 import {
+  BankOutlined,
   CustomerServiceOutlined,
+  FileProtectOutlined,
   LoginOutlined,
-  SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Empty, Modal, Segmented, Skeleton } from 'antd';
 import { useEffect, useState } from 'react';
@@ -87,7 +88,7 @@ export function HomePage({
       <header className="site-header">
         <div className="site-header__inner">
           <a className="brand" href="/" aria-label="生命保险首页">
-            <span className="brand__mark"><SafetyCertificateOutlined /></span>
+            <span className="brand__mark" aria-hidden="true">生</span>
             <span><strong>生命保险</strong><small>保险优选平台</small></span>
           </a>
           <nav className="site-nav" aria-label="主导航">
@@ -112,14 +113,31 @@ export function HomePage({
       </header>
 
       <main>
-        <section className="intro-band">
-          <div>
-            <h1>选对保障，更从容地面对生活</h1>
-            <p>汇集多家保险公司产品，按需求清晰比较，保费以实际试算结果为准。</p>
+        <section className="hero">
+          <div className="hero__inner">
+            <div className="hero__copy">
+              <h1>选对保障，<br />更从容地面对生活</h1>
+              <p>汇集多家保险公司产品，按需求清晰比较，保费以实际试算结果为准。</p>
+              <div className="hero__actions">
+                <Button type="primary" icon={<CustomerServiceOutlined />} onClick={consult}>
+                  Agent智能顾问
+                </Button>
+              </div>
+            </div>
+            <aside className="hero__certificate" aria-hidden="true">
+              <p className="certificate__kicker">保险方案确认书</p>
+              <h2 className="certificate__title">为生活预留一份从容</h2>
+              <dl className="certificate__list">
+                <div><dt>承保机构</dt><dd>多家合作保险公司</dd></div>
+                <div><dt>保障类型</dt><dd>医疗、重疾、寿险、意外</dd></div>
+                <div><dt>保费参考</dt><dd>以实际试算结果为准</dd></div>
+              </dl>
+              <div className="certificate__sign">
+                <span>生命保险智能顾问</span>
+                <span className="certificate__seal">生命保险<br />顾问专用</span>
+              </div>
+            </aside>
           </div>
-          <Button type="primary" ghost icon={<CustomerServiceOutlined />} onClick={consult}>
-            让顾问帮我选
-          </Button>
         </section>
 
         <section className="products-section" id="products">
@@ -166,14 +184,39 @@ export function HomePage({
           )}
         </section>
 
-        <section className="service-strip" id="service">
-          <div><strong>多家产品</strong><span>覆盖常见保障需求</span></div>
-          <div><strong>信息清晰</strong><span>条款重点集中展示</span></div>
-          <div><strong>顾问协助</strong><span>按预算和需求组合建议</span></div>
+        <section className="service-band" id="service">
+          <div className="service-band__inner">
+            <h2>服务保障</h2>
+            <div className="service-strip">
+              <div className="service-item">
+                <span className="service-item__icon"><BankOutlined /></span>
+                <strong>多家产品</strong>
+                <span>覆盖常见保障需求</span>
+              </div>
+              <div className="service-item">
+                <span className="service-item__icon"><FileProtectOutlined /></span>
+                <strong>信息清晰</strong>
+                <span>条款重点集中展示</span>
+              </div>
+              <div className="service-item">
+                <span className="service-item__icon"><CustomerServiceOutlined /></span>
+                <strong>顾问协助</strong>
+                <span>按预算和需求组合建议</span>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="site-footer">保险产品信息仅供参考，具体保障责任以保险合同和实际投保页面为准。</footer>
+      <footer className="site-footer">
+        <div className="site-footer__inner">
+          <div className="site-footer__brand">
+            <span className="brand__mark" aria-hidden="true">生</span>
+            <strong>生命保险</strong>
+          </div>
+          <p>保险产品信息仅供参考，具体保障责任以保险合同和实际投保页面为准。</p>
+        </div>
+      </footer>
 
       <AuthModal
         open={authOpen}
@@ -185,6 +228,7 @@ export function HomePage({
       />
 
       <Modal
+        className="product-modal"
         open={selectedProduct !== null}
         title={selectedProduct?.name}
         footer={[

@@ -5,7 +5,6 @@ import {
   HeartOutlined,
   IdcardOutlined,
   PayCircleOutlined,
-  SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Steps } from 'antd';
 import { useState } from 'react';
@@ -61,7 +60,7 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
     <div className="application-page">
       <header className="advisor-header">
         <div className="brand">
-          <span className="brand__mark"><SafetyCertificateOutlined /></span>
+          <span className="brand__mark" aria-hidden="true">生</span>
           <span><strong>生命保险</strong><small>投保流程</small></span>
         </div>
         <div>
